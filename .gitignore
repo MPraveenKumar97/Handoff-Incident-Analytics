@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# SQLite
+*.sqlite3
+*.sqlite3-journal
+
+# Power BI
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Operating system
+.DS_Store
+Thumbs.db
