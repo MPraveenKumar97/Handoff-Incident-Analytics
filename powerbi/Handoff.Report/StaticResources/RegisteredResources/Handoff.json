@@ -1,0 +1,14 @@
+{
+  "name": "Handoff",
+  "dataColors": [
+    "#007D72",
+    "#3165A1",
+    "#B95022",
+    "#794689",
+    "#54B1A6",
+    "#EABC66"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#123344",
+  "tableAccent": "#007D72"
+}

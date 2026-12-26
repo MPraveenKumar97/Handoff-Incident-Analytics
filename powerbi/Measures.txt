@@ -1,0 +1,39 @@
+Tickets = COUNTROWS(Incidents)
+
+Events = SUM(Incidents[Event count])
+
+Measured = COUNT(Incidents[Resolution min])
+
+Missing times = [Tickets] - [Measured]
+
+Median resolution = DIVIDE(MEDIAN(Incidents[Resolution min]),60)
+
+Median closure = DIVIDE(MEDIAN(Incidents[Closure min]),60)
+
+Reopened = COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Reopen status] = "Reopened")),0)
+
+Reopen rate = DIVIDE([Reopened],[Tickets])
+
+Target hours = SELECTEDVALUE(Scenario[Hours],24)
+
+Over target = VAR Cutoff = [Target hours] * 60 RETURN COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Resolution min] > Cutoff)),0)
+
+Over target share = DIVIDE([Over target],[Measured])
+
+Flags = COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Review status] = "Flagged")),0)
+
+Unscored = COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Review outcome] = "Unscored")),0)
+
+Scored flags = [Flags] - [Unscored]
+
+Late flags = COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Review outcome] = "Over 24h")),0)
+
+Late among scored = DIVIDE([Late flags],[Scored flags])
+
+Over 24h = COALESCE(CALCULATE([Tickets], KEEPFILTERS(Incidents[Resolution min] > 1440)),0)
+
+Coverage = DIVIDE([Late flags],[Over 24h])
+
+Flag rate = DIVIDE([Flags],[Tickets])
+
+Review cases = IF([Flags] > 0, [Flags], BLANK())

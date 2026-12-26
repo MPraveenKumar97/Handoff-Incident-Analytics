@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handoff | Incident operations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152f37;background:#f3f6f5;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header div{width:min(1150px,93%);margin:auto}header{background:#102f38;color:white}header div,.row,.filters{display:flex;align-items:center;gap:13px;flex-wrap:wrap}header div{padding:17px 0;justify-content:space-between}header b{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.6px}svg{width:32px}small,label,.k{font-size:12px;font-weight:620;letter-spacing:.3px}header small{color:#b6dbd5}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.5px;line-height:1.16;margin:29px 0 8px}p{color:#47626a;margin:4px 0 14px}h2{font-size:18px;margin:0 0 5px;letter-spacing:-.35px}.filters{align-items:end;margin:22px 0 16px}select,button{font:inherit;font-weight:550;font-size:14px;color:inherit;border-radius:8px;background:white;border:1px solid #cfdbda;cursor:pointer;padding:9px 12px;height:41px}select{display:block;margin-top:4px;min-width:142px}button:hover{border-color:teal}#download{margin-left:auto;background:#046b60;color:white}
+.metrics,.plots{display:grid;gap:14px;grid-template-columns:repeat(4,1fr);margin-bottom:14px}.plots{grid-template-columns:1fr 1fr}article,details{background:white;border:1px solid #dbe4e2;border-radius:13px;padding:20px;min-width:0}.metric{font-weight:680;font-size:clamp(22px,3vw,34px);letter-spacing:-1px;margin:4px 0}.sub{color:#596f76;font-size:13px}
+.bar{display:grid;grid-template-columns:52px 1fr 83px;align-items:center;font-size:14px;margin:19px 0}.bar b{text-align:right}.track{height:16px;background:#edf2f2;border-radius:4px;overflow:hidden}.track i{height:100%;display:block;background:#128272;border-radius:4px}.orange i{background:#cf632e}.insight{background:#e1f1ee;color:#174d46;padding:15px 19px;border-radius:12px;margin-bottom:14px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e2ebea}td:first-child,th:first-child{text-align:left}th{font-weight:600;color:#516970;font-size:13px}summary{cursor:pointer;font-weight:650}details{margin:14px 0}footer{margin:19px 0 35px;font-size:13px;color:#47626a}a{color:#096354}
+@media(max-width:750px){.plots{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.filters{gap:8px}article{padding:14px}#download{margin-left:0}select{min-width:125px}header small{font-size:11px}}
+</style>
+<header><div><b><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#acedd4"/><path d="M7 11h16l-4-4M25 21H9l4 4" fill="none" stroke="#102f38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Handoff</b><small>SERVICE OPERATIONS &nbsp; / &nbsp; FEB 2016 – FEB 2017</small></div></header>
+<main><h1>Do reassigned tickets take longer?</h1>
+<p>Compare elapsed time across reassignment counts. Switch to closure time to include tickets with missing resolution dates.</p>
+<div class="filters"><label>Final priority<select id="priority"></select></label><label>Final category<select id="category"></select></label><label>Measure<select id="measure"><option value="4">Time to resolution</option><option value="5">Time to closure</option></select></label><label>Target scenario<select id="target"><option>8 hours</option><option selected>24 hours</option><option>48 hours</option><option>72 hours</option></select></label><button id="reset">Reset</button><button id="download">Export selection ↓</button></div>
+<div id="content" aria-live="polite"></div>
+<details><summary>How to interpret the numbers</summary>
+<p>Each incident appears once, using its last update by modification count. A reassignment can change the analyst or group. Durations use elapsed calendar minutes, including weekends. The target is a scenario you can change. It has no contractual SLA meaning.</p>
+<p>The median is the midpoint of the observed times. Cases without the selected timestamp stay in ticket totals but leave the duration and target calculations. Closure can include administrative waits. Small groups deserve caution, and more difficult cases may require more handoffs.</p>
+<p>The review flag is fixed across scenarios. It marks a nonterminal update showing at least two reassignments within the first 24 hours. The rule uses information available at the update. Filters use final category and priority for retrospective analysis.</p></details>
+<footer>Source · Amaral, Fantinato &amp; Peres (2018). <a href="https://doi.org/10.24432/C57S4H">UCI Incident management process enriched event log</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Selected fields, grouped and analysed locally.</footer></main>
+<script>
+const data=/*DATA*/[], $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),dec=n=>n===null?'—':n.toFixed(1),pct=n=>n===null?'—':dec(n)+'%',hours=n=>n===null?'—':dec(n)+' h'
+let selection=[]
+for(let [name,col,label] of [['priority',1,'All priorities'],['category',2,'All categories']]){
+ $(name).add(new Option(label,''))
+ for(let v of [...new Set(data.map(x=>x[col]))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})))$(name).add(new Option(v,v))
+}
+function stats(rows){
+ let field=+$('measure').value, limit=parseInt($('target').value)*60
+ const values=rows.map(r=>r[field]).filter(v=>v!==null).sort((a,b)=>a-b),n=values.length,over=values.filter(v=>v>limit).length
+ return {n:rows.length,missing:rows.length-n,med:n?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/120:null,over,rate:n?100*over/n:null,again:rows.filter(r=>r[6]>0).length,flags:rows.filter(r=>r[7]).length}
+}
+function update(){
+ const p=$('priority').value,c=$('category').value,mode=$('measure').value==='4'?'resolution':'closure',target=$('target').value
+ selection=data.filter(r=>(!p||p===r[1])&&(!c||c===r[2]))
+ $('download').disabled=!selection.length
+ if(!selection.length){$('content').innerHTML='<article>No tickets match these filters. Select Reset to restore all incidents.</article>';return}
+ let total=stats(selection),groups=['0','1','2','3+'].map((label,i)=>({label,...stats(selection.filter(r=>Math.min(3,r[3])===i))}))
+ function card(k,v,desc){return '<article><div class="k">'+k+'</div><div class="metric">'+v+'</div><div class="sub">'+desc+'</div></article>'}
+ function bars(k,fn,title,sub,cls){
+  let max=k==='med'?Math.max(1,...groups.map(g=>g.med)):100
+  return '<article><h2>'+title+'</h2><div class="sub">'+sub+'</div>'+groups.map(g=>'<div class="bar"><span>'+g.label+'</span><div class="track '+cls+'"><i style="width:'+100*g[k]/max+'%"></i></div><b>'+fn(g[k])+'</b></div>').join('')+'</article>'
+ }
+ let note=total.missing?fmt(groups[0].missing)+' of '+fmt(total.missing)+' missing times are in the zero-reassignment group. Check closure time before drawing conclusions.':'All selected tickets have a recorded '+mode+' time. Differences between groups show association, not cause.'
+ $('content').innerHTML='<div class="metrics">'+card('Incidents',fmt(total.n),fmt(total.again)+' reopened at least once')+card('Median '+mode,hours(total.med),fmt(total.n-total.missing)+' measured tickets')+card('Over '+target,pct(total.rate),fmt(total.over)+' measured above target')+card('Early review flags',fmt(total.flags),'2+ reassignments before 24 h')+'</div><div class="plots">'+bars('med',hours,'Median time to '+mode,'Hours by reassignment count · relative scale','')+bars('rate',pct,'Share over '+target,'Measured tickets by reassignment count · 0–100%','orange')+'</div><div class="insight"><b>Data check &nbsp;·&nbsp; </b>'+note+'</div><article><h2>Reassignment breakdown</h2><div class="scroll"><table><thead><tr><th>Changes</th><th>Tickets</th><th>Missing times</th><th>Median</th><th>Over target</th><th>Reopened</th><th>Flagged</th></tr></thead><tbody>'+groups.map(g=>'<tr>'+[g.label,fmt(g.n),fmt(g.missing),hours(g.med),fmt(g.over),fmt(g.again),fmt(g.flags)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></article>'
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=update)
+$('reset').onclick=()=>{document.querySelectorAll('select').forEach(s=>s.selectedIndex=s.id==='target'?1:0);update()}
+$('download').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['number,priority,category,reassignments,resolution_minutes,closure_minutes,reopens,early_flag\n',selection.map(r=>r.join(',')).join('\n')],{type:'text/csv'}))
+ a.download='incident-selection.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+update()
+</script></html>
